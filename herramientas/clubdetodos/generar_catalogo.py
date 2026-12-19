@@ -130,6 +130,25 @@ def run(dest,fixture=None):
                 content=fixture.read_text(encoding='utf-8') if fixture else fetch(slug)
                 items=parse_posters(content)
                 if not items:raise ValueError('Sin fichas reconocibles')
+                if not fixture and slug=='menu-de-peliculas':
+                    # Las sagas pueden contener películas adicionales dentro de su propia lista.
+                    seen={item['url'] for item in items};expanded=[];nested_failed=False
+                    nested=[item for item in items if urllib.parse.urlsplit(item['url']).path.strip('/').startswith('lista-')]
+                    if len(nested)>20:nested_failed=True;failed.append(slug+':limite')
+                    for item in nested[:20]:
+                        try:
+                            children=parse_posters(fetch(item['url']))
+                            if not children:raise ValueError('Sin fichas reconocibles')
+                            for child in children:
+                                if child['url'] not in seen:expanded.append(child);seen.add(child['url'])
+                        except (OSError,ValueError,urllib.error.URLError) as e:
+                            nested_failed=True
+                            failed.append(slug+':subseccion')
+                            print(f'{title}: una subsección no pudo actualizarse ({type(e).__name__})',file=sys.stderr,flush=True)
+                    if nested_failed:
+                        for item in old.get(slug,{}).get('items',[]):
+                            if item.get('url') not in seen:expanded.append(item);seen.add(item.get('url'))
+                    items+=expanded
                 section['items']=items;section['estado']='actualizada';ok+=1
                 print(f'{title}: {len(items)} fichas',flush=True)
             except (OSError,ValueError,urllib.error.URLError) as e:
@@ -139,7 +158,7 @@ def run(dest,fixture=None):
         sections.append(section)
         if not fixture:time.sleep(.25)
     if not ok:raise RuntimeError('Ninguna sección pudo actualizarse; se conserva el catálogo anterior')
-    data={'version':1,'actualizado':datetime.datetime.now(datetime.timezone.utc).isoformat(),'alcance':'menu_principal','parcial':bool(failed),'secciones_sin_actualizar':failed,'secciones':sections}
+    data={'version':1,'actualizado':datetime.datetime.now(datetime.timezone.utc).isoformat(),'alcance':'menu_principal','parcial':bool(failed),'secciones_sin_actualizar':list(dict.fromkeys(failed)),'secciones':sections}
     dest.parent.mkdir(parents=True,exist_ok=True)
     fd,tmp=tempfile.mkstemp(prefix='.clubdetodos-',suffix='.tmp',dir=dest.parent)
     try:

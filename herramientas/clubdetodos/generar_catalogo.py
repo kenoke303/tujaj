@@ -34,6 +34,12 @@ def safe_image(value):
     if host not in ('www.clubvideostv.com','clubvideostv.com','image.tmdb.org','i.imgur.com') and not host.endswith('.googleusercontent.com'):return ''
     return u.geturl()
 
+def public_items(items):
+    """Descarta enlaces fuera del sitio público, también de catálogos anteriores."""
+    if not isinstance(items,list):return []
+    return [item for item in items if isinstance(item,dict) and isinstance(item.get('url'),str)
+            and item['url'].strip() and safe_page(item['url'])]
+
 _VOID = {'img','br','meta','link','input','hr','source','embed','wbr','area','base','col','param','track'}
 
 class _LinkParser(HTMLParser):
@@ -118,6 +124,7 @@ def run(dest,fixture=None):
     if dest.exists():
         try:
             existing=json.loads(dest.read_text(encoding='utf-8'));old={s['id']:s for s in existing.get('secciones',[])}
+            for section in old.values():section['items']=public_items(section.get('items',[]))
         except (OSError,ValueError,KeyError,TypeError):pass
     sections=[];ok=0;failed=[]
     for category,title,slug in SECTIONS:

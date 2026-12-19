@@ -1,0 +1,68 @@
+name: Actualizar catálogos Modo+Cine
+on:
+  workflow_dispatch:
+    inputs:
+      completo:
+        description: Reconstruir el catálogo completo
+        type: boolean
+        default: false
+  schedule:
+    - cron: '23 */6 * * *'
+    - cron: '41 3 * * 0'
+  push:
+    branches: [main]
+    paths:
+      - 'herramientas/modocine/**'
+      - '.github/workflows/modocine.yml'
+  pull_request:
+    paths:
+      - 'herramientas/modocine/**'
+      - '.github/workflows/modocine.yml'
+permissions:
+  contents: read
+concurrency:
+  group: modocine-catalogos
+  cancel-in-progress: false
+jobs:
+  pruebas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar el generador
+        working-directory: herramientas/modocine
+        run: python3 -m unittest discover -s tests -v
+  actualizar:
+    if: github.event_name != 'pull_request'
+    needs: pruebas
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Recuperar catálogos anteriores
+        shell: bash
+        run: |
+          mkdir -p anteriores
+          if gh release view modocine-catalogos >/dev/null 2>&1; then
+            gh release download modocine-catalogos --pattern peliculas.json --dir anteriores || true
+            gh release download modocine-catalogos --pattern series.json --dir anteriores || true
+          fi
+      - name: Generar y validar los dos catálogos
+        shell: bash
+        env:
+          COMPLETO: ${{ inputs.completo || github.event.schedule == '41 3 * * 0' }}
+        run: |
+          args=(--destino catalogos --anteriores anteriores)
+          if [ "$COMPLETO" = true ]; then args+=(--completo); fi
+          python3 herramientas/modocine/generar_catalogos.py "${args[@]}"
+      - name: Publicar archivos de metadatos
+        shell: bash
+        run: |
+          if ! gh release view modocine-catalogos >/dev/null 2>&1; then
+            gh release create modocine-catalogos --title 'Modo+Cine · Catálogos' --notes 'Fichas de películas y series; no contiene enlaces temporales de reproducción.'
+          fi
+          gh release upload modocine-catalogos catalogos/peliculas.json catalogos/series.json --clobber

@@ -1,0 +1,58 @@
+name: Actualizar catálogos PelisJuanita
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '17 */6 * * *'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/actualizar-juanita.yml'
+      - 'herramientas/juanita/**'
+  pull_request:
+    paths:
+      - '.github/workflows/actualizar-juanita.yml'
+      - 'herramientas/juanita/**'
+concurrency:
+  group: juanita-catalogos-${{ github.ref }}
+  cancel-in-progress: false
+permissions:
+  contents: read
+jobs:
+  validar:
+    if: github.repository == 'kenoke303/tujaj'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Probar generador
+        working-directory: herramientas/juanita
+        run: python3 -m unittest discover -s tests -v
+      - name: Descargar y validar ambos catálogos
+        working-directory: herramientas/juanita
+        run: python3 generar_catalogos.py
+      - name: Conservar resultado para revisión
+        uses: actions/upload-artifact@v4
+        with:
+          name: catalogos-juanita
+          path: |
+            herramientas/juanita/catalogos/peliculas.json
+            herramientas/juanita/catalogos/series.json
+          if-no-files-found: error
+          retention-days: 1
+  publicar:
+    if: github.event_name != 'pull_request' && github.repository == 'kenoke303/tujaj'
+    needs: validar
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: catalogos-juanita
+          path: catalogos
+      - name: Actualizar archivos del release existente
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view juanit2sws --repo "$GITHUB_REPOSITORY" >/dev/null
+          gh release upload juanit2sws catalogos/peliculas.json catalogos/series.json --repo "$GITHUB_REPOSITORY" --clobber

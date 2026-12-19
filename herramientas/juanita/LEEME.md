@@ -26,8 +26,8 @@ La aplicación está preparada para leer:
 - `https://github.com/kenoke303/tujaj/releases/download/juanit2sws/peliculas.json`
 - `https://github.com/kenoke303/tujaj/releases/download/juanit2sws/series.json`
 
-Hasta ejecutar correctamente el flujo, esas direcciones pueden no existir. El repositorio y el release deben ser públicos para que las descargas funcionen sin credenciales en la app.
+Los JSON se publicaron correctamente en ese release. El repositorio y el release deben seguir siendo públicos para que las descargas funcionen sin credenciales en la app.
 
 ## Estado de prueba
 
-Las pruebas automáticas incluidas se ejecutaron con respuestas simuladas. La extracción completa del sitio, la ejecución en GitHub y la lectura desde Android no se validaron en este entorno. El sitio puede cambiar su formato o restringir peticiones. El flujo no resuelve protecciones ni agrega credenciales.
+Las seis pruebas con datos simulados y la generación real desde GitHub Actions terminaron correctamente el 18/12/2026. Se validaron 8.333 películas y 1.119 series, y los archivos se publicaron en el release. Las cantidades pueden variar. La lectura desde Android y la reproducción siguen pendientes de prueba. El sitio puede cambiar su formato o restringir peticiones. El flujo no resuelve protecciones ni agrega credenciales.

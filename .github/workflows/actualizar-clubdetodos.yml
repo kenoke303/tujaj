@@ -17,13 +17,13 @@ concurrency:
 jobs:
   actualizar:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
       - name: Actualizar catálogo público
         run: python3 herramientas/clubdetodos/generar_catalogo.py --destino clubdetodos/catalogo.json
       - name: Ampliar menús anidados sin borrar lo anterior
-        run: python3 herramientas/clubdetodos/ampliar_catalogo.py --catalogo clubdetodos/catalogo.json --estado clubdetodos/indice.json --limite 30
+        run: python3 herramientas/clubdetodos/ampliar_catalogo.py --catalogo clubdetodos/catalogo.json --estado clubdetodos/indice.json --limite 60
       - name: Comprobar el episodio de ejemplo
         continue-on-error: true
         run: python3 herramientas/clubdetodos/verificar_ejemplo.py

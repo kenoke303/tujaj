@@ -1,0 +1,19 @@
+name: Preparar release Modo+Cine
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/preparar-modocine.yml']
+permissions:
+  contents: write
+jobs:
+  preparar:
+    runs-on: ubuntu-latest
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Crear release separado sin cambiar el principal
+        run: |
+          if ! gh release view modocine-catalogos >/dev/null 2>&1; then
+            gh release create modocine-catalogos --latest=false --title 'Modo+Cine · Catálogos' --notes 'Las fichas se publican cuando finalice la primera generación.'
+          fi

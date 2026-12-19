@@ -139,7 +139,7 @@ def run(dest,fixture=None):
         sections.append(section)
         if not fixture:time.sleep(.25)
     if not ok:raise RuntimeError('Ninguna sección pudo actualizarse; se conserva el catálogo anterior')
-    data={'version':1,'actualizado':datetime.datetime.now(datetime.timezone.utc).isoformat(),'parcial':bool(failed),'secciones_sin_actualizar':failed,'secciones':sections}
+    data={'version':1,'actualizado':datetime.datetime.now(datetime.timezone.utc).isoformat(),'alcance':'menu_principal','parcial':bool(failed),'secciones_sin_actualizar':failed,'secciones':sections}
     dest.parent.mkdir(parents=True,exist_ok=True)
     fd,tmp=tempfile.mkstemp(prefix='.clubdetodos-',suffix='.tmp',dir=dest.parent)
     try:

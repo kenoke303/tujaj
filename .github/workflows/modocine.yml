@@ -63,6 +63,6 @@ jobs:
         shell: bash
         run: |
           if ! gh release view modocine-catalogos >/dev/null 2>&1; then
-            gh release create modocine-catalogos --title 'Modo+Cine · Catálogos' --notes 'Fichas de películas y series; no contiene enlaces temporales de reproducción.'
+            gh release create modocine-catalogos --latest=false --title 'Modo+Cine · Catálogos' --notes 'Fichas de películas y series; no contiene enlaces temporales de reproducción.'
           fi
           gh release upload modocine-catalogos catalogos/peliculas.json catalogos/series.json --clobber

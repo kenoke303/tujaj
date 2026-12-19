@@ -3,7 +3,7 @@
 from __future__ import annotations
 import argparse, collections, datetime, json, os, re, tempfile, time, urllib.parse
 from pathlib import Path
-from generar_catalogo import fetch, parse_posters, safe_page
+from generar_catalogo import fetch, parse_posters, safe_page, public_items
 
 def looks_like_menu(url):
     u=safe_page(url)
@@ -28,8 +28,13 @@ def expand(catalog,state,fetcher=fetch,budget=40):
     if catalog.get('version')!=1 or not isinstance(catalog.get('secciones'),list):raise ValueError('Catálogo inválido')
     cached=state.get('paginas',{}) if state.get('version')==1 else {}
     if not isinstance(cached,dict):cached={}
+    # Las copias previas también deben respetar la lista de páginas públicas.
+    cached={key:{**entry,'items':public_items(entry['items'])} for key,entry in cached.items()
+            if isinstance(key,str) and '|' in key and key.partition('|')[2] and safe_page(key.partition('|')[2]) and
+            isinstance(entry,dict) and isinstance(entry.get('items'),list)}
     queue=collections.deque();seen=set();processed=0;failures=0;pending=set()
     sections={s['id']:s for s in catalog['secciones'] if isinstance(s,dict) and s.get('id')}
+    for section in sections.values():section['items']=public_items(section.get('items',[]))
     for sid,section in sections.items():
         for item in section.get('items',[]):
             url=item.get('url','') if isinstance(item,dict) else ''

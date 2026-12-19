@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Descubrimiento incremental de menús públicos; no descarga vídeos ni sesiones."""
 from __future__ import annotations
-import argparse, collections, datetime, json, os, tempfile, time, urllib.parse
+import argparse, collections, datetime, json, os, re, tempfile, time, urllib.parse
 from pathlib import Path
 from generar_catalogo import fetch, parse_posters, safe_page
 
@@ -10,6 +10,10 @@ def looks_like_menu(url):
     if not u:return False
     slug=urllib.parse.urlsplit(u).path.strip('/').lower()
     return (slug.startswith('lista-') or slug.startswith('menu-')) and not any(x in slug for x in ('-capitulo-', '-episodio-'))
+
+def is_episode(url):
+    path=urllib.parse.urlsplit(url).path.lower()
+    return bool(re.search(r'-(?:capitulo|episodio)-?\d+(?:-|/|$)',path))
 
 def save_json(path,data):
     path.parent.mkdir(parents=True,exist_ok=True)
@@ -56,6 +60,8 @@ def expand(catalog,state,fetcher=fetch,budget=40):
             if not isinstance(item,dict):continue
             child=safe_page(item.get('url',''))
             if not child:continue
+            # Los capítulos se consultan al abrir la serie, no como tarjetas de portada.
+            if is_episode(child):continue
             if child not in existing:
                 section['items'].append(item);existing.add(child)
             if looks_like_menu(child):queue.append((sid,child))
